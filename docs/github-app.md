@@ -5,7 +5,7 @@ to authenticate:
 
 | `auth` | Credential | Set up with |
 |---|---|---|
-| `app` | The org's own private GitHub App | **Settings → Create app for &lt;org&gt;**, one click |
+| `app` | The org's own private GitHub App | **Settings → Create app** on the org's row, one click |
 | `enterprise` | The one enterprise-owned app (optional) | By hand, by an enterprise owner ([below](#optional-the-enterprise-app)) |
 | `pat` | A fine-grained PAT for that org. **Deprecated.** | Settings, per org |
 | `none` | Nothing yet. GitHub calls to the org fail. | Settings → **Add org** |
@@ -119,7 +119,7 @@ classic PATs, which can reach every org their user can. Add each org that relied
 
 1. Open LDE at the URL you normally use (`http://localhost:8002`, or your `lde_domain`), then go
    to **Settings**. The **GitHub auth** card has one row per org.
-2. On an org's row, click **Create app for &lt;org&gt;**. For an org not in the table, either:
+2. On an org's row, click **Create app**. For an org not in the table, either:
    - **Add org** it first, or
    - open **Create a GitHub App for an org not listed yet**, enter the org (blank = your
      personal account) and an optional name, then click **Create GitHub App on GitHub**.
@@ -284,7 +284,7 @@ is not `none`. **Settings → Check again** shows the same thing.
 | `GitHub rejected the JWT for app <id> (HTTP 401)` | The key does not belong to that App ID, or it was deleted on GitHub. |
 | `<app> is not installed on <org>` | Do Step 2, or wait for the org owner to approve. |
 | `Org '<org>' is not set up in LDE` | Add the org in Settings and create its app. |
-| `has no GitHub credential yet` | The org is `none`: click **Create app for &lt;org&gt;**. |
+| `has no GitHub credential yet` | The org is `none`: click **Create app** on its row. |
 | `does not have Contents: Read and Metadata: Read` | Fix the app's permissions (Step 1, by hand, step 4). Orgs must accept a permission change before it applies. |
 | `private key file is readable by other users` | `chmod 600` the key file. |
 | `The "*" org is no longer supported` | Replace the `*` entry with one entry per org. |
@@ -297,7 +297,7 @@ is not `none`. **Settings → Check again** shows the same thing.
 
 1. Check the Settings card or `/api/gh-status`. Every org with `auth: pat` still uses a PAT, and
    `notice` lists them.
-2. For each, click **Create app for &lt;org&gt;** and install the app (Steps 1–2). Creating the
+2. For each, click **Create app** on its row and install the app (Steps 1–2). Creating the
    app switches the org to it and drops its PAT. Alternatively, set the org to `enterprise`.
 
 ---

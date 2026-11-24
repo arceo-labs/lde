@@ -70,6 +70,7 @@ input[type="text"], input[type="password"], textarea {
   font-size: 14px;
   width: 100%;
 }
+input::placeholder, textarea::placeholder { color: #9aa4b2; opacity: 1; }
 
 table { width: 100%; border-collapse: collapse; }
 th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid #2a2f38; font-size: 14px; }

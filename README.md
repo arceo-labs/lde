@@ -127,7 +127,7 @@ Each component is small, single-responsibility Python — no Flask/FastAPI, no S
 |---|---|---|
 | Python 3.11+ | The server | `brew install python@3.12` |
 | `cryptography` | GitHub App JWT signing | `pip install -r requirements.txt` |
-| GitHub App | Ingest | One private app per org: **Settings → Create app for &lt;org&gt;**, then install it. Optionally one enterprise-owned app for a whole enterprise. Contents: Read-only, Metadata: Read-only. See [docs/github-app.md](docs/github-app.md). |
+| GitHub App | Ingest | One private app per org: **Settings → Create app** on the org's row, then install it. Optionally one enterprise-owned app for a whole enterprise. Contents: Read-only, Metadata: Read-only. See [docs/github-app.md](docs/github-app.md). |
 | Docker 24+ with Compose v2 | Running Dependency-Track locally | `brew install --cask docker` |
 | `pytest` (tests only) | Testing | `pip install -r requirements.txt` |
 
@@ -274,7 +274,7 @@ All app config lives in `.settings.json` (gitignored). Run `cp .settings.json.ex
 | `dtrack_api_key` | string | `""` | DT API key (auto-masked in the settings UI). |
 | `gemini_api_key` | string | `""` | Google Gemini API key. Required for URL and file-upload extraction in Package Search. Auto-masked in the settings UI. Without this key the paste-list mode still works fully. |
 
-**GitHub authentication** is per org ([docs/github-app.md](docs/github-app.md)). Add each org in Settings and click **Create app for &lt;org&gt;**. Locally the map lives in `"github"` in `.settings.json` with each app's key in a 0600 file. In Fargate it lives in the `lde/github` secret, which LDE writes itself. There is no fallback between orgs and no `"*"` token. The Settings page shows live per-org status via `GET /api/gh-status`.
+**GitHub authentication** is per org ([docs/github-app.md](docs/github-app.md)). Add each org in Settings and click **Create app** on its row. Locally the map lives in `"github"` in `.settings.json` with each app's key in a 0600 file. In Fargate it lives in the `lde/github` secret, which LDE writes itself. There is no fallback between orgs and no `"*"` token. The Settings page shows live per-org status via `GET /api/gh-status`.
 
 ## HTTP API
 
@@ -285,7 +285,7 @@ All app config lives in `.settings.json` (gitignored). Run `cp .settings.json.ex
 | `GET`  | `/api/gh-status` | Live per-org GitHub status (app installation tokens, PATs via `GET /user`) — used by the Settings page. |
 | `PUT`  | `/api/github/orgs/{org}` | Add or change an org in the GitHub org map: `{ "auth", "scan", "token" }`. App keys are never accepted. |
 | `DELETE` | `/api/github/orgs/{org}` | Remove an org from the GitHub org map. |
-| `POST` | `/api/gh-app/manifest` | Start **Create app for &lt;org&gt;** (GitHub's app manifest flow). |
+| `POST` | `/api/gh-app/manifest` | Start **Create app** for an org (GitHub's app manifest flow). |
 | `GET`  | `/api/gh-app/callback` | GitHub's redirect after the app is created; stores it server-side. |
 | `GET`  | `/api/dtrack-status` | Validate the saved DT API key against `GET /api/v1/team/self` — used by the Settings "Test DT API key" button. Returns `{ configured, ok, team, permissions, missing_permissions, message }`. |
 | `GET`  | `/api/runs` | List the 100 most recent runs. |

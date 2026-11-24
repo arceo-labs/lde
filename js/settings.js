@@ -122,7 +122,7 @@ function orgRowHtml(row, enterprise) {
   const url = (row.auth === 'app' || row.auth === 'enterprise') ? safeInstallUrl(row) : '';
   const manage = url ? `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">Manage on GitHub</a>` : '';
   const create = row.auth !== 'app'
-    ? `<button type="button" class="secondary ga-create-org" data-org="${org}">Create app for ${org}</button>`
+    ? `<button type="button" class="secondary ga-create-org" data-org="${org}" title="Create app for ${org}">Create app</button>`
     : '';
   const tokenPlaceholder = row.token_hint ? `${row.token_hint} (saved)` : 'github_pat_…';
   return `<tr class="gh-org-row" data-org="${org}" data-auth="${escapeHtml(row.auth)}">
@@ -233,7 +233,7 @@ function renderGhStatusCard(gh) {
   const ghEl = document.getElementById('gh-status');
   if (!ghEl) return;
   const notice = gh.notice ? `<div class="callout warn"><span class="tag warn">notice</span> ${escapeHtml(gh.notice)}</div>` : '';
-  const refresh = '<button id="gh-refresh" type="button" class="secondary">Check again</button>';
+  const refresh = '<button id="gh-refresh" type="button" class="secondary btn-sm">Check again</button>';
   if (gh.config_error) {
     ghEl.innerHTML = `${setupResult}${notice}
       <p><span class="tag fail">GitHub config broken</span> ${escapeHtml(gh.config_error)}</p>
@@ -257,7 +257,7 @@ function renderGhStatusCard(gh) {
     <div class="gh-toolbar">${overall} ${refresh} ${source}</div>
     ${enterpriseHtml(gh.enterprise_app)}
     ${table}
-    <p class="muted hint"><strong>Scan</strong> puts the org in runs that name no orgs. <strong>Create app for &lt;org&gt;</strong> makes a private read-only app owned by that org and switches the org to it. PATs are deprecated: one fine-grained token per org, write-only.</p>
+    <p class="muted hint"><strong>Scan</strong> puts the org in runs that name no orgs. <strong>Create app</strong> makes a private read-only app owned by that org and switches the org to it. PATs are deprecated: one fine-grained token per org, write-only.</p>
     <p class="gh-add"><input id="gh-new-org" type="text" maxlength="39" autocomplete="off" aria-label="New org name" placeholder="org name">
        <button id="gh-add-org" type="button" class="secondary">Add org</button></p>
     <div id="gh-add-status" class="status-msg" role="status"></div>

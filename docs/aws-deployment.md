@@ -107,7 +107,7 @@ python3 server.py
 # Open http://localhost:8002 → Settings
 ```
 
-2. On the **GitHub auth** card, click **Create app for &lt;org&gt;** for each org and install
+2. On the **GitHub auth** card, click **Create app** on each org's row and install
    each app: [GitHub App](github-app.md), Steps 1–2.
 
 3. Click **Check again**. Verify the card shows "authenticated" and `ok` on each org's row.
@@ -316,7 +316,7 @@ nothing.
 Leave `lde/github` and `lde/github-pat` as `REPLACE_ME`. After Step 5:
 1. Open `https://<lde_domain>/settings`.
 2. In **GitHub auth**, add each org.
-3. Click **Create app for &lt;org&gt;** on each one
+3. Click **Create app** on each org's row
    ([GitHub App, Step 1](github-app.md#step-1-create-an-app-for-each-org)).
 
 LDE writes every change into `lde/github` itself; the task role may write `lde/github` and no
