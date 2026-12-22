@@ -20,12 +20,13 @@ resource "aws_iam_role_policy_attachment" "ecs_execution_managed" {
   policy_arn = "arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy"
 }
 
+# lde/github is left out: it holds every GitHub App private key, nothing injects
+# it at startup, and the running container reads it with the task role below.
 data "aws_iam_policy_document" "ecs_execution_secrets" {
   statement {
     sid     = "ReadLDESecrets"
     actions = ["secretsmanager:GetSecretValue"]
     resources = [
-      aws_secretsmanager_secret.github.arn,
       aws_secretsmanager_secret.github_pat.arn,
       aws_secretsmanager_secret.dtrack_api_key.arn,
       aws_secretsmanager_secret.gemini_api_key.arn,

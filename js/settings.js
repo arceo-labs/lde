@@ -303,7 +303,7 @@ function renderGhStatusCard(gh) {
 }
 
 export async function renderSettings(root) {
-  setupResult = setupResultHtml() || setupResult;
+  setupResult = setupResultHtml();  // shown once: a later visit starts clean
   root.innerHTML = `
     <div class="card">
       <h2>GitHub auth</h2>
