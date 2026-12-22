@@ -31,6 +31,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `terraform init` works again: `terraform/rds.tf` uses the input names of the `rds-aurora` module v10.
 - **Settings → Check again** and `GET /api/gh-status` always ask GitHub about orgs whose app was not installed, so a new install shows at once.
 - Saving settings on a local server no longer triggers the auto-reloader. The restart cut off the page's next request ("Failed to fetch") and killed any running scan.
 - `POST /api/runs` with only `org/repo` entries no longer fails with "No orgs provided" when `default_orgs` is empty, as on a fresh AWS deploy.

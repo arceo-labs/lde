@@ -2,10 +2,10 @@ module "aurora_postgresql" {
   source  = "terraform-aws-modules/rds-aurora/aws"
   version = "~> 10.4"
 
-  name           = "${local.name_prefix}-dtrack"
-  engine         = "aurora-postgresql"
-  engine_version = "17.6"
-  instance_class = "db.serverless"
+  name                   = "${local.name_prefix}-dtrack"
+  engine                 = "aurora-postgresql"
+  engine_version         = "17.6"
+  cluster_instance_class = "db.serverless"
 
   instances = {
     one = {}
@@ -20,12 +20,12 @@ module "aurora_postgresql" {
   create_db_subnet_group = true
   subnets                = var.private_subnet_ids
 
-  security_group_rules = {
+  security_group_ingress_rules = {
     dtrack_ingress = {
-      from_port                = 5432
-      to_port                  = 5432
-      protocol                 = "tcp"
-      source_security_group_id = aws_security_group.dtrack_api.id
+      from_port                    = 5432
+      to_port                      = 5432
+      ip_protocol                  = "tcp"
+      referenced_security_group_id = aws_security_group.dtrack_api.id
     }
   }
 
