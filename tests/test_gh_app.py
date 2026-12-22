@@ -386,6 +386,19 @@ def test_auth_status_flags_uninstalled_org(fake_github):
     assert org['org'] == 'initech' and not org['ok'] and 'not installed' in org['message']
 
 
+def test_auth_status_sees_a_new_install_at_once(fake_github):
+    fake_github.routes[('GET', '/app')] = {'slug': 'lde-reader', 'name': 'LDE Reader'}
+    _install(fake_github, 'acme')
+    with _secret(acme=_app(), initech={'auth': 'enterprise', 'scan': True}):
+        assert not gh_auth.auth_status()['logged_in']
+        _install(fake_github, 'initech', 11, 'ghs_e')
+        assert gh_auth.auth_status()['logged_in']
+    # Only the missing install was looked up again; acme's was reused.
+    paths = [c[1] for c in fake_github.calls]
+    assert paths.count('/orgs/acme/installation') == 1
+    assert paths.count('/orgs/initech/installation') == 2
+
+
 def test_org_with_none_and_scan_off_does_not_fail_the_login(fake_github):
     _install(fake_github, 'acme')
     fake_github.routes[('GET', '/app')] = {'slug': 'lde-reader', 'name': 'LDE Reader'}

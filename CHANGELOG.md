@@ -31,6 +31,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Settings → Check again** and `GET /api/gh-status` always ask GitHub about orgs whose app was not installed, so a new install shows at once.
+- Saving settings on a local server no longer triggers the auto-reloader. The restart cut off the page's next request ("Failed to fetch") and killed any running scan.
 - `POST /api/runs` with only `org/repo` entries no longer fails with "No orgs provided" when `default_orgs` is empty, as on a fresh AWS deploy.
 - Port 80 on the ALB redirects to HTTPS when the certificates come from `listener_certificate_arns`. It returned 404 unless `route53_zone_id` was set.
 

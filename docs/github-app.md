@@ -205,7 +205,8 @@ Use this for the enterprise app, or to control every field. Then do Step 3.
 
 For the enterprise app, repeat for every org set to `auth: enterprise`.
 
-LDE picks up a new install within five minutes. A removed install is noticed on the next token
+Click **Settings → Check again** to see a new install at once; otherwise LDE picks it up within
+five minutes. A removed install is noticed on the next token
 refresh, at most an hour later.
 
 ---
@@ -304,7 +305,7 @@ is not `none`. **Settings → Check again** shows the same thing.
 
 ## Remove an org or an app
 
-1. In Settings, click **Remove** on the org's row (twice to confirm). Or switch its auth to
+1. In Settings, click **Remove** on the org's row and confirm. Or switch its auth to
    `none`. Locally, LDE leaves the org's key file in `~/.lde`; delete it yourself.
 2. Delete the app on GitHub: the app's settings page → **Advanced** → **Delete GitHub App**.
 

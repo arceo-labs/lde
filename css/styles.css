@@ -109,6 +109,17 @@ select {
   line-height: 1.45;
 }
 
+.status-msg.is-confirm {
+  background: #221c0e;
+  border: 1px solid #5a4514;
+  border-left: 3px solid #ffd66e;
+  border-radius: 4px;
+  padding: 8px 12px;
+  color: #e6e8eb;
+  line-height: 1.45;
+}
+.gh-confirm-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+
 .callout {
   margin: 0 0 16px;
   padding: 10px 12px;

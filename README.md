@@ -360,7 +360,7 @@ python3 scripts/start_fresh.py
 
 `scripts/start_fresh.py` starts Docker and Dependency-Track, deletes `depexplorer.db` and `runs/` (`--backup` moves them to `~/.lde/backups/` instead), deletes every Dependency-Track project, and starts the server. Pass `--keep-data` to restart without clearing. See [docs/start-fresh.md](docs/start-fresh.md).
 
-The auto-reloader watches `*.py`, `*.html`, `*.js`, `*.css`, `*.json` and restarts the process on any change. SQLite WAL files and the `runs/` log directory are ignored.
+The auto-reloader watches `*.py`, `*.html`, `*.js`, `*.css`, `*.json` and restarts the process on any change. `.settings.json`, SQLite WAL files and the `runs/` log directory are ignored.
 
 ### Inspection CLIs
 

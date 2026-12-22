@@ -39,6 +39,7 @@ function createAppHtml(open = false) {
 function showStatus(el, text, isError = false) {
   el.textContent = text;
   el.classList.toggle('is-error', isError);
+  el.classList.remove('is-confirm');
   const row = el.closest('.gh-msg-row');
   if (row) row.hidden = !text;
 }
@@ -95,7 +96,7 @@ function setupResultHtml() {
   if (reason) {
     return `<p><span class="tag fail">GitHub App setup failed</span> ${escapeHtml(SETUP_ERRORS[reason] || 'Unknown error. Check the server log.')}</p>`;
   }
-  if (installed) return '<p><span class="tag ok">installed</span> GitHub App installed. LDE picks up a new install within five minutes.</p>';
+  if (installed) return '<p><span class="tag ok">installed</span> GitHub App installed.</p>';
   if (created) return '<p><span class="tag ok">created</span> GitHub App created. Install it on its org.</p>';
   return '';
 }
@@ -152,41 +153,68 @@ const SOURCE_LABEL = {
   legacy: 'the old settings keys (saving any org moves them)',
 };
 
-async function saveOrgRow(tr, btn) {
+// Ask before a change that LDE cannot undo. The question and its buttons go on the
+// row's own message line, so the button that was clicked stays put. DOM only: org
+// names are server text, never HTML.
+function askInRow(tr, text, confirmLabel, onConfirm) {
   const out = rowStatus(tr);
-  const auth = tr.querySelector('.gh-auth').value;
-  // Leaving the org's own app drops its App ID and key from LDE; getting it back
-  // means creating a new app. Ask for a second click.
-  if (tr.dataset.auth === 'app' && auth !== 'app' && !btn.dataset.armed) {
-    btn.dataset.armed = '1';
-    btn.textContent = 'Click again: this drops the org\'s app';
-    return;
-  }
-  const body = { auth, scan: tr.querySelector('.gh-scan').checked };
-  const token = tr.querySelector('.gh-token').value.trim();
-  if (auth === 'pat' && token) body.token = token;
-  showStatus(out, 'Saving…');
+  showStatus(out, text);
+  out.classList.add('is-confirm');
+  const buttons = document.createElement('div');
+  buttons.className = 'gh-confirm-actions';
+  const yes = document.createElement('button');
+  yes.type = 'button';
+  yes.textContent = confirmLabel;
+  yes.addEventListener('click', onConfirm);
+  const no = document.createElement('button');
+  no.type = 'button';
+  no.className = 'secondary';
+  no.textContent = 'Cancel';
+  no.addEventListener('click', () => showStatus(out, ''));
+  buttons.append(yes, no);
+  out.append(buttons);
+  no.focus();
+}
+
+// Run one change for a row with its controls disabled, so extra clicks cannot send it
+// twice. Success redraws the whole table; a failure gives the controls back.
+async function changeOrgRow(tr, progress, change) {
+  const out = rowStatus(tr);
+  const controls = [...tr.querySelectorAll('button, select, input')].filter((c) => !c.disabled);
+  controls.forEach((c) => { c.disabled = true; });
+  showStatus(out, progress);
   try {
-    await api.putGithubOrg(tr.dataset.org, body);
+    await change();
     await refreshGhStatus();
   } catch (err) {
+    controls.forEach((c) => { c.disabled = false; });
     showStatus(out, `Failed: ${err.message}`, true);
   }
 }
 
-async function removeOrgRow(tr, btn) {
-  if (!btn.dataset.armed) {
-    btn.dataset.armed = '1';
-    btn.textContent = 'Click again to remove';
+function saveOrgRow(tr) {
+  const { org } = tr.dataset;
+  const auth = tr.querySelector('.gh-auth').value;
+  const save = () => {
+    const body = { auth, scan: tr.querySelector('.gh-scan').checked };
+    const token = tr.querySelector('.gh-token').value.trim();
+    if (auth === 'pat' && token) body.token = token;
+    return changeOrgRow(tr, 'Saving…', () => api.putGithubOrg(org, body));
+  };
+  // Leaving the org's own app drops its App ID and key from LDE; the API cannot set them again.
+  if (tr.dataset.auth === 'app' && auth !== 'app') {
+    askInRow(tr, `Not saved yet. Switching ${org} to "${AUTH_LABEL[auth]}" removes its own GitHub App from LDE. `
+      + 'The app stays on GitHub, but you can\'t switch back to it from this page.', 'Switch', save);
     return;
   }
-  const out = rowStatus(tr);
-  try {
-    await api.deleteGithubOrg(tr.dataset.org);
-    await refreshGhStatus();
-  } catch (err) {
-    showStatus(out, `Failed: ${err.message}`, true);
-  }
+  save();
+}
+
+function removeOrgRow(tr) {
+  const { org } = tr.dataset;
+  askInRow(tr, `Remove ${org} from LDE? This also removes any GitHub credential LDE has saved for it. `
+    + 'Nothing changes on GitHub.', 'Remove org',
+  () => changeOrgRow(tr, 'Removing…', () => api.deleteGithubOrg(org)));
 }
 
 function wireOrgTable() {
@@ -194,11 +222,12 @@ function wireOrgTable() {
     const select = tr.querySelector('.gh-auth');
     select.addEventListener('change', () => {
       tr.querySelector('.gh-token').hidden = select.value !== 'pat';
+      showStatus(rowStatus(tr), '');  // an open question was about the old choice
     });
     const save = tr.querySelector('.gh-save');
-    save.addEventListener('click', () => saveOrgRow(tr, save));
+    save.addEventListener('click', () => saveOrgRow(tr));
     const rm = tr.querySelector('.gh-remove');
-    rm.addEventListener('click', () => removeOrgRow(tr, rm));
+    rm.addEventListener('click', () => removeOrgRow(tr));
   }
   const add = document.getElementById('gh-add-org');
   if (add) {
@@ -217,7 +246,13 @@ function wireOrgTable() {
     });
   }
   const refresh = document.getElementById('gh-refresh');
-  if (refresh) refresh.addEventListener('click', () => refreshGhStatus());
+  if (refresh) {
+    refresh.addEventListener('click', () => {
+      refresh.disabled = true;
+      refresh.textContent = 'Checking…';
+      refreshGhStatus();  // redraws the card, button included
+    });
+  }
 }
 
 async function refreshGhStatus() {

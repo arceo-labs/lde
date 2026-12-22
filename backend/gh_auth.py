@@ -153,6 +153,9 @@ def auth_status():
         return dict(empty, source=conf['source'], raw=_not_configured_message(),
                     notice=' '.join(notices))
 
+    # A status check is how people confirm an install they just made: never answer it
+    # with a remembered "not installed".
+    gh_app.forget_missing()
     apps = _Apps()
     enterprise = _enterprise_status(apps, conf['enterprise_app'])
 

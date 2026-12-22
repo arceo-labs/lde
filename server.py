@@ -1335,6 +1335,9 @@ _WATCH_EXTENSIONS = {'.py', '.html', '.js', '.css', '.json'}
 # deps are not editable source — skipping them keeps the reload walk cheap.
 _IGNORE_NAMES = {'__pycache__', 'node_modules', 'runs', 'site', 'terraform'}
 _IGNORE_SUFFIXES = {'.db', '.db-wal', '.db-shm'}
+# LDE writes this file itself when Settings is saved, and re-reads it on every request.
+# Restarting on it would cut off the page's next request and kill any running scan.
+_IGNORE_FILES = {'.settings.json'}
 
 
 def _collect_mtimes():
@@ -1347,7 +1350,7 @@ def _collect_mtimes():
                    if d not in _IGNORE_NAMES and not d.startswith('.')]
         for fname in files:
             _, ext = os.path.splitext(fname)
-            if ext not in _WATCH_EXTENSIONS:
+            if fname in _IGNORE_FILES or ext not in _WATCH_EXTENSIONS:
                 continue
             if any(fname.endswith(ig) for ig in _IGNORE_SUFFIXES):
                 continue

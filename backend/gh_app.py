@@ -330,6 +330,17 @@ def invalidate(owner):
                 _tokens.pop((ikey[0], hit[0]), None)
 
 
+def forget_missing():
+    """Drop cached "not installed" results, so the next use of those orgs asks GitHub again.
+
+    Found installations and their tokens stay cached.
+    """
+    with _guard:
+        for ikey, hit in list(_installs.items()):
+            if hit[0] is None:
+                _installs.pop(ikey, None)
+
+
 def reset_caches():
     """Forget every cached installation and token (tests, key rotation)."""
     with _guard:
