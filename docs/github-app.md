@@ -145,7 +145,7 @@ An org on a PAT, `enterprise` or `none` switches to its new app.
 |---|---|
 | `setup link was unknown, already used or expired` | Start again from Settings. Each link works once, for an hour, and does not survive an LDE restart. |
 | `GitHub did not hand over the new app` | Start again. GitHub's one-time code expires after an hour. Delete the half-made app on GitHub if it exists. |
-| `could not store the new app's private key` | Check the server log. On AWS the task role needs `secretsmanager:PutSecretValue` on `lde/github` (`terraform apply`). Delete the unused app on GitHub, then start again. |
+| `could not store the new app's private key` | Check the server log for the reason. On AWS, `AccessDeniedException` means the task role needs `secretsmanager:PutSecretValue` on `lde/github` (`terraform apply`). Delete the unused app on GitHub, then start again. |
 | `That org already has its own GitHub App` | Delete the extra app on GitHub. |
 | `The GitHub config is broken` | Fix the error the card shows, delete the extra app on GitHub, and start again. |
 | GitHub says the redirect URL is invalid | Open LDE at its real URL. Set `LDE_ALLOWED_ORIGIN` to it when it is not `localhost`. |

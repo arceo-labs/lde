@@ -14,8 +14,8 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from backend import secrets_loader  # noqa: E402
 
 
-def _http_error(code):
-    return urllib.error.HTTPError('https://example.invalid/', code, 'err', {}, io.BytesIO(b''))
+def _http_error(code, body=b''):
+    return urllib.error.HTTPError('https://example.invalid/', code, 'err', {}, io.BytesIO(body))
 
 
 class OverlayCacheTests(unittest.TestCase):
@@ -63,6 +63,21 @@ class OverlayCacheTests(unittest.TestCase):
         secrets_loader.overlay({})
         self.assertEqual(self.calls.count('lde/gemini-api-key'), 1)
         self.assertEqual(out['gemini_api_key'], 'from-file')
+
+    def test_resource_not_found_is_a_missing_secret(self):
+        """AWS reports a missing secret as HTTP 400, not 404."""
+        body = b'{"__type": "ResourceNotFoundException"}'
+        self.values['lde/github'] = _http_error(400, body)
+        out = secrets_loader.overlay({})
+        secrets_loader.overlay({})
+        self.assertEqual(self.calls.count('lde/github'), 1)
+        self.assertNotIn('github_secret_error', out)
+
+    def test_refused_github_secret_still_fails_closed(self):
+        body = b'{"__type": "AccessDeniedException"}'
+        self.values['lde/github'] = _http_error(400, body)
+        out = secrets_loader.overlay({})
+        self.assertIn('HTTP 400 AccessDeniedException', out['github_secret_error'])
 
     def test_failed_fetch_is_not_cached(self):
         self.values['lde/basic-auth'] = urllib.error.URLError('timed out')

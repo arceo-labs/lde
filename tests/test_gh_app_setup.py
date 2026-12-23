@@ -419,25 +419,74 @@ def test_put_secret_only_writes_lde_secrets(monkeypatch):
     secrets_loader._sm_request.assert_not_called()
 
 
-def test_put_secret_signs_put_and_drops_cache(monkeypatch):
-    sm = MagicMock(return_value={})
-    monkeypatch.setattr(secrets_loader, '_sm_request', sm)
+def _aws_error(name, code=400):
+    """The HTTPError urlopen raises for an AWS error, with a message that must not leak."""
+    import io
+    import urllib.error
+    body = json.dumps({'__type': name, 'Message': 'AWS-BODY-TEXT'}).encode()
+    return urllib.error.HTTPError('u', code, 'Bad Request', {}, io.BytesIO(body))
+
+
+@pytest.fixture
+def aws_http(monkeypatch):
+    """Mock only the network, so tests see the request LDE really sends."""
+    monkeypatch.setattr(secrets_loader, '_get_aws_credentials', lambda: {
+        'AccessKeyId': 'AKIDEXAMPLE', 'SecretAccessKey': 'example', 'Token': 'session'})
+    urlopen = MagicMock()
+    urlopen.return_value.__enter__.return_value.read.return_value = b'{}'
+    monkeypatch.setattr(secrets_loader.urllib.request, 'urlopen', urlopen)
+    return urlopen
+
+
+def test_put_secret_sends_a_new_request_token_each_time(aws_http):
+    """AWS rejects a raw PutSecretValue without ClientRequestToken (32-64 characters)."""
     secrets_loader._cache['lde/github'] = (0, 'old')
     secrets_loader.put_secret('lde/github', 'new')
-    sm.assert_called_once_with('PutSecretValue', {'SecretId': 'lde/github', 'SecretString': 'new'})
+    secrets_loader.put_secret('lde/github', 'new')
+    tokens = set()
+    for call in aws_http.call_args_list:
+        req = call.args[0]
+        assert req.get_header('X-amz-target') == 'secretsmanager.PutSecretValue'
+        assert call.kwargs['timeout'] == secrets_loader._TIMEOUT
+        body = json.loads(req.data)
+        token = body.pop('ClientRequestToken')
+        assert 32 <= len(token) <= 64
+        tokens.add(token)
+        assert body == {'SecretId': 'lde/github', 'SecretString': 'new'}
+    assert len(tokens) == 2
     assert 'lde/github' not in secrets_loader._cache
 
 
-def test_put_secret_http_error_names_the_permission_not_the_value(monkeypatch):
-    import io
-    import urllib.error
-
-    def deny(target, body):
-        raise urllib.error.HTTPError('u', 400, 'denied', {}, io.BytesIO(b'body'))
-    monkeypatch.setattr(secrets_loader, '_sm_request', deny)
+@pytest.mark.parametrize('name, hint', [
+    ('AccessDeniedException', True),
+    ('com.amazonaws.secretsmanager#AccessDeniedException', True),
+    ('InvalidRequestException', False),
+])
+def test_put_secret_error_names_the_cause_only(aws_http, caplog, name, hint):
+    aws_http.side_effect = _aws_error(name)
     with pytest.raises(RuntimeError) as exc:
         secrets_loader.put_secret('lde/github', 'SECRET-VALUE')
-    assert 'PutSecretValue' in str(exc.value) and 'SECRET-VALUE' not in str(exc.value)
+    message = str(exc.value)
+    assert f'(HTTP 400 {name.rsplit("#", 1)[-1]})' in message
+    assert ('task role needs' in message) is hint
+    for text in (message, caplog.text):
+        assert 'SECRET-VALUE' not in text and 'AWS-BODY-TEXT' not in text
+
+
+@pytest.mark.parametrize('name', ['<script>', 'Bad\nLine', 'x' * 65, '', None, 7])
+def test_put_secret_error_drops_an_unexpected_type(aws_http, name):
+    aws_http.side_effect = _aws_error(name)
+    with pytest.raises(RuntimeError, match=r'\(HTTP 400\)\.$') as exc:
+        secrets_loader.put_secret('lde/github', 'SECRET-VALUE')
+    assert 'task role' not in str(exc.value)
+
+
+def test_get_secret_fresh_missing_or_refused(aws_http):
+    aws_http.side_effect = _aws_error('ResourceNotFoundException')
+    assert secrets_loader.get_secret_fresh('lde/github') is None
+    aws_http.side_effect = _aws_error('AccessDeniedException')
+    with pytest.raises(RuntimeError, match='HTTP 400 AccessDeniedException'):
+        secrets_loader.get_secret_fresh('lde/github')
 
 
 # ---- server routes ----------------------------------------------------------

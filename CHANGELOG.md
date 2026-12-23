@@ -31,6 +31,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- On AWS, saving an org or creating an app now writes `lde/github`. Every write was refused with HTTP 400 because the request had no `ClientRequestToken`.
+- Secrets Manager errors name the AWS error, such as `AccessDeniedException`, instead of always blaming the task role. A secret that does not exist is treated as not set.
 - `terraform init` works again: `terraform/rds.tf` uses the input names of the `rds-aurora` module v10.
 - **Settings → Check again** and `GET /api/gh-status` always ask GitHub about orgs whose app was not installed, so a new install shows at once.
 - Saving settings on a local server no longer triggers the auto-reloader. The restart cut off the page's next request ("Failed to fetch") and killed any running scan.

@@ -28,10 +28,12 @@ org map) and the old ``lde/github-pat`` (``{"<org>": "<token>"}``).
 
 import json
 import os
+import re
 import threading
 import time
 import urllib.error
 import urllib.request
+import uuid
 
 from . import log as log_mod
 
@@ -55,7 +57,7 @@ _region = os.environ.get('AWS_DEFAULT_REGION') or os.environ.get('AWS_REGION', '
 
 # load_settings() runs on every request, ALB health checks included, so an
 # uncached overlay made ~25k GetSecretValue calls a day. Each successful fetch
-# (or 404) is reused for _CACHE_TTL seconds: a rotated secret takes effect
+# (or absent secret) is reused for _CACHE_TTL seconds: a rotated secret takes effect
 # within that time. Failed fetches are not cached.
 _CACHE_TTL = 60
 _cache = {}  # secret name -> (time.monotonic() at fetch, value, or None if absent)
@@ -108,6 +110,38 @@ def _get_aws_credentials():
         return json.loads(resp.read())
 
 
+_ERROR_TYPE_RE = re.compile(r'[A-Za-z]{1,64}')
+
+
+def _error_type(exc):
+    """Return the AWS error name in *exc* (``'AccessDeniedException'``), or ``''``.
+
+    Secrets Manager answers most failures with HTTP 400, so the status alone
+    says little. Only a plain name is returned, never the rest of the body.
+    The body can be read once, so the name is kept on *exc*.
+    """
+    name = getattr(exc, 'aws_error_type', None)
+    if name is None:
+        try:
+            name = json.loads(exc.read(4096))['__type'].rsplit('#', 1)[-1]
+        except Exception:  # an unreadable body must not hide the original error
+            name = ''
+        if not _ERROR_TYPE_RE.fullmatch(name):
+            name = ''
+        exc.aws_error_type = name
+    return name
+
+
+def _describe(exc):
+    """``'HTTP 400 AccessDeniedException'``: safe to log and to show."""
+    return f'HTTP {exc.code} {_error_type(exc)}'.rstrip()
+
+
+def _is_absent(exc):
+    """True when AWS says the secret does not exist (HTTP 400, not 404)."""
+    return exc.code == 404 or _error_type(exc) == 'ResourceNotFoundException'
+
+
 def _sign_and_fetch(secret_name):
     """Fetch a single secret value from AWS Secrets Manager (``GetSecretValue``)."""
     result = _sm_request('GetSecretValue', {'SecretId': secret_name})
@@ -125,11 +159,12 @@ def get_secret_fresh(secret_name):
     try:
         return _sign_and_fetch(secret_name)
     except urllib.error.HTTPError as exc:
+        absent, reason = _is_absent(exc), _describe(exc)
         exc.close()
-        if exc.code == 404:
+        if absent:
             return None
         raise RuntimeError(f'AWS Secrets Manager refused to read {secret_name} '
-                           f'(HTTP {exc.code}).') from None
+                           f'({reason}).') from None
     except RuntimeError:
         raise
     except Exception as exc:
@@ -147,12 +182,17 @@ def put_secret(secret_name, value):
     if secret_name not in _SECRET_MAP:
         raise ValueError(f'Not an LDE secret: {secret_name}')
     try:
-        _sm_request('PutSecretValue', {'SecretId': secret_name, 'SecretString': value})
+        # The AWS SDKs add ClientRequestToken; a raw request must send its own.
+        _sm_request('PutSecretValue', {'SecretId': secret_name, 'SecretString': value,
+                                       'ClientRequestToken': str(uuid.uuid4())})
     except urllib.error.HTTPError as exc:
+        reason = _describe(exc)
+        hint = (' The task role needs secretsmanager:PutSecretValue on it.'
+                if _error_type(exc) == 'AccessDeniedException' else '')
         exc.close()
+        logger.warning('write to secret %s failed: %s', secret_name, reason)
         raise RuntimeError(f'AWS Secrets Manager refused the write to {secret_name} '
-                           f'(HTTP {exc.code}). The task role needs '
-                           f'secretsmanager:PutSecretValue on it.') from None
+                           f'({reason}).{hint}') from None
     except RuntimeError:
         raise
     except Exception as exc:
@@ -281,7 +321,7 @@ def _cached_fetch(secret_name):
         try:
             value = _sign_and_fetch(secret_name)
         except urllib.error.HTTPError as exc:
-            if exc.code != 404:
+            if not _is_absent(exc):
                 raise
             logger.debug('secret %s not found in Secrets Manager, skipping', secret_name)
             value = None
@@ -356,8 +396,9 @@ def overlay(settings_dict):
             if value:
                 settings_dict[settings_key] = value
         except urllib.error.HTTPError as exc:
-            logger.warning('failed to fetch secret %s: HTTP %d', secret_name, exc.code)
-            _mark_unreadable(settings_dict, settings_key, f'HTTP {exc.code}')
+            reason = _describe(exc)
+            logger.warning('failed to fetch secret %s: %s', secret_name, reason)
+            _mark_unreadable(settings_dict, settings_key, reason)
         except Exception as exc:
             logger.warning('failed to fetch secret %s: %s', secret_name, exc)
             _mark_unreadable(settings_dict, settings_key, type(exc).__name__)
