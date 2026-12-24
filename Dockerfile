@@ -1,4 +1,5 @@
 # Library Dependency Explorer — production image
+
 # stdlib-only Python app; no pip install needed at runtime.
 FROM --platform=linux/amd64 python:3.15-slim
 
@@ -6,6 +7,10 @@ FROM --platform=linux/amd64 python:3.15-slim
 RUN groupadd -r lde && useradd -r -g lde -d /app -s /sbin/nologin lde
 
 WORKDIR /app
+
+# Install the one runtime dependency before copying source so the layer caches.
+# --only-binary keeps the build to the published wheel (no compiler in -slim).
+RUN pip install --no-cache-dir --only-binary=:all: cryptography==46.0.3
 
 # Copy application source
 COPY --chown=lde:lde . .
