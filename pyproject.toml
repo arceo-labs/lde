@@ -24,7 +24,7 @@ classifiers = [
 
 # Runtime is the Python standard library plus cryptography, used only to sign
 # GitHub App JWTs (RS256). See docs/decisions.md.
-dependencies = ["cryptography==46.0.3"]
+dependencies = ["cryptography==50.0.2"]
 
 [project.optional-dependencies]
 test = ["pytest>=8.0"]
