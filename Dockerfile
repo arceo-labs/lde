@@ -10,7 +10,7 @@ WORKDIR /app
 
 # Install the one runtime dependency before copying source so the layer caches.
 # --only-binary keeps the build to the published wheel (no compiler in -slim).
-RUN pip install --no-cache-dir --only-binary=:all: cryptography==46.0.3
+RUN pip install --no-cache-dir --only-binary=:all: cryptography==50.0.2
 
 # Copy application source
 COPY --chown=lde:lde . .
